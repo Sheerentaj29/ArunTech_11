@@ -21,7 +21,7 @@ import { apiFetch } from "@/lib/api-client";
 import { formatDateIndian, formatDateTimeIndian } from "@/lib/date-format";
 
 interface SummaryItem {
-  module: "PIPELINE" | "METRO" | "VBT" | "ECT" | "RFET" | "HARDNESS" | "UTGOV" | "BORES" | "RLA" | "TANKRLA" | "PMI" | "SCORPIUM";
+  module: "PIPELINE" | "METRO" | "VBT" | "ECT" | "RFET" | "HARDNESS" | "UTGOV" | "BORES" | "RLA" | "TANKRLA" | "PMI" | "SCORPIUM" | "PECT";
   id: string;
   reportNumber: string;
   reportType: string;
@@ -92,6 +92,7 @@ const REPORT_TYPE_BADGE: Record<string, { label: string; color: string }> = {
   BORES:              { label: "Borescope", color: "border-teal-500 text-teal-700" },
   PMI:                { label: "PMI Report", color: "border-violet-500 text-violet-700" },
   SCORPIUM:           { label: "Scorpion Report", color: "border-teal-600 text-teal-700" },
+  PECT:               { label: "PECT Report", color: "border-indigo-600 text-indigo-700" },
   RLA_FIRST_PAGE:     { label: "Vessel RLA", color: "border-rose-500 text-rose-700" },
   TANK_RLA:           { label: "Tank RLA", color: "border-fuchsia-600 text-fuchsia-700" },
 };
@@ -108,7 +109,7 @@ export function EmployeeDashboardView() {
   const {
     openPipelineReport, openMetroReport, openVbtReport,
     openEctReport, openRfetReport, openHardnessReport, openUtGovReport,
-    openBorescopeReport, openRlaReport, openTankRlaReport, openPmiReport, openScorpiumReport,
+    openBorescopeReport, openRlaReport, openTankRlaReport, openPmiReport, openScorpiumReport, openPectReport,
     openNewPipelineReport, refreshKey,
   } = useAppStore();
   // Open the right editor for the row's module — the dashboard covers every
@@ -123,6 +124,7 @@ export function EmployeeDashboardView() {
     else if (r.module === "BORES") openBorescopeReport(r.id);
     else if (r.module === "PMI") openPmiReport(r.id);
     else if (r.module === "SCORPIUM") openScorpiumReport(r.id);
+    else if (r.module === "PECT") openPectReport(r.id);
     else if (r.module === "RLA") openRlaReport(r.id);
     else if (r.module === "TANKRLA") openTankRlaReport(r.id);
     else openPipelineReport(r.id);

@@ -33,6 +33,8 @@ import { HardnessReportFormView } from "@/components/views/hardness-report-form-
 import { HardnessReportDetailView } from "@/components/views/hardness-report-detail-view";
 import { ScorpiumReportFormView } from "@/components/views/scorpium-report-form-view";
 import { ScorpiumReportDetailView } from "@/components/views/scorpium-report-detail-view";
+import { PectReportFormView } from "@/components/views/pect-report-form-view";
+import { PectReportDetailView } from "@/components/views/pect-report-detail-view";
 import { UtGovReportFormView } from "@/components/views/ut-gov-report-form-view";
 import { UtGovReportDetailView } from "@/components/views/ut-gov-report-detail-view";
 import { BorescopeReportFormView } from "@/components/views/borescope-report-form-view";
@@ -158,6 +160,10 @@ export default function Home() {
               + src/lib/scorpium-form) */}
           {view === "scorpium-report-form" && <ScorpiumReportFormView />}
           {view === "scorpium-report-detail" && <ScorpiumReportDetailView />}
+          {/* PECT reports (independent module — see src/app/api/pect
+              + src/lib/pect-form); placed after Scorpion */}
+          {view === "pect-report-form" && <PectReportFormView />}
+          {view === "pect-report-detail" && <PectReportDetailView />}
           {/* UT (GOV) reports (tenth main category, independent storage —
               see src/app/api/ut-gov + src/lib/ut-gov-form): TWO independent
               report types, Vessel UT and Piping UT. */}

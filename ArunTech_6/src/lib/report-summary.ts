@@ -12,7 +12,7 @@
 import { db } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 
-export type SummaryModule = "PIPELINE" | "METRO" | "VBT" | "ECT" | "RFET" | "HARDNESS" | "UTGOV" | "SCORPIUM";
+export type SummaryModule = "PIPELINE" | "METRO" | "VBT" | "ECT" | "RFET" | "HARDNESS" | "UTGOV" | "SCORPIUM" | "PECT";
 
 export interface SummaryRow {
   module: SummaryModule;
@@ -60,7 +60,7 @@ export async function fetchSummaryRows(
     for (const r of list) rows.push(map(r));
   };
 
-  const [pipeline, metro, vbt, ect, rfet, hardness, utGov, scorpium] = await Promise.all([
+  const [pipeline, metro, vbt, ect, rfet, hardness, utGov, scorpium, pect] = await Promise.all([
     db.pipelineInspection.findMany({
       where: where as never,
       orderBy: { updatedAt: "desc" },
@@ -149,6 +149,17 @@ export async function fetchSummaryRows(
         returnedBy: { select: { id: true, name: true } },
       },
     }),
+    db.pectInspection.findMany({
+      where: where as never,
+      orderBy: { updatedAt: "desc" },
+      include: {
+        client: { select: { id: true, name: true } },
+        plant: { select: { id: true, name: true, location: true } },
+        inspector: { select: { id: true, name: true } },
+        approvedBy: { select: { id: true, name: true } },
+        returnedBy: { select: { id: true, name: true } },
+      },
+    }),
   ]);
 
   const base = (r: Record<string, any>) => ({
@@ -222,6 +233,13 @@ export async function fetchSummaryRows(
   }));
   push("SCORPIUM", scorpium as unknown as Record<string, unknown>[], (r) => ({
     module: "SCORPIUM",
+    id: String(r.id),
+    ...base(r),
+    approver: (r.approvedBy as { id: string; name: string } | null) ?? null,
+    pipelineDescription: null,
+  }));
+  push("PECT", pect as unknown as Record<string, unknown>[], (r) => ({
+    module: "PECT",
     id: String(r.id),
     ...base(r),
     approver: (r.approvedBy as { id: string; name: string } | null) ?? null,

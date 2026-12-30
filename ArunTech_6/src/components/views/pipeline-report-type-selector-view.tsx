@@ -21,6 +21,7 @@ import {
   Search,
   Atom,
   Container,
+  Radar,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -337,6 +338,18 @@ const SCORPIUM_OPTIONS: Array<Omit<TypeOption, "type"> & { type: "SCORPIUM"; com
   },
 ];
 
+// PECT Report — THE fifteenth main category, placed IMMEDIATELY AFTER
+// Scorpion (client requirement): a completely separate Pulsed Eddy Current
+// Testing report section with its own storage and editor.
+const PECT_OPTIONS: Array<Omit<TypeOption, "type"> & { type: "PECT"; comingSoon?: false }> = [
+  {
+    type: "PECT",
+    title: "PECT Report",
+    subtitle: "PECT Report — Pulsed Eddy Current Testing: equipment technical data, testing parameters, scan results, observations and conclusion",
+    icon: Radar,
+  },
+];
+
 // The report categories live in THE SHARED CONFIGURATION
 // (src/lib/report-categories.ts) — the sidebar category menu and this
 // page's Stage-1 category cards both render from it, so they can never
@@ -383,14 +396,15 @@ type SelectorOption =
   | (typeof BORESCOPE_OPTIONS)[number]
   | (typeof PMI_OPTIONS)[number]
   | (typeof SCORPIUM_OPTIONS)[number]
+  | (typeof PECT_OPTIONS)[number]
 
 export function PipelineReportTypeSelectorView() {
-  const { setView, openNewPipelineReportWithSelection, openNewMetroReport, openNewVbtReport, openNewEctReport, openNewRfetReport, openNewHardnessReport, openNewUtGovReport, openNewBorescopeReport, openNewPmiReport, openNewScorpiumReport, openRlaForm, pendingSelectorEquipment, clearPendingSelectorEquipment } = useAppStore();
+  const { setView, openNewPipelineReportWithSelection, openNewMetroReport, openNewVbtReport, openNewEctReport, openNewRfetReport, openNewHardnessReport, openNewUtGovReport, openNewBorescopeReport, openNewPmiReport, openNewScorpiumReport, openNewPectReport, openRlaForm, pendingSelectorEquipment, clearPendingSelectorEquipment } = useAppStore();
   // Stage 1: Equipment Type → Stage 2: Test Type → (VESSEL_UTM only)
   // Stage 3: Vessel Orientation → form. Every other test type opens its
   // form directly after Stage 2.
   const [stage, setStage] = useState<Stage>("equipment");
-  const [equipmentType, setEquipmentType] = useState<"PIPING" | "VESSEL" | "TANK" | "METRO" | "VBT" | "ECT" | "RFET" | "HARDNESS" | "UTGOV" | "RLE" | "RLA" | "BORES" | "TANKRLA" | "PMI" | "SCORPIUM" | null>(null);
+  const [equipmentType, setEquipmentType] = useState<"PIPING" | "VESSEL" | "TANK" | "METRO" | "VBT" | "ECT" | "RFET" | "HARDNESS" | "UTGOV" | "RLE" | "RLA" | "BORES" | "TANKRLA" | "PMI" | "SCORPIUM" | "PECT" | null>(null);
   // Test type picked in Stage 2. Kept so the orientation stage knows
   // which test the orientation is being selected for.
   const [selectedTestType, setSelectedTestType] = useState<PipelineReportType | null>(null);
@@ -408,6 +422,7 @@ export function PipelineReportTypeSelectorView() {
   const isBorescopeStage = equipmentType === "BORES";
   const isPmiStage = equipmentType === "PMI";
   const isScorpiumStage = equipmentType === "SCORPIUM";
+  const isPectStage = equipmentType === "PECT";
   const options: Array<SelectorOption> = isMetroStage
     ? METRO_OPTIONS
     : isVbtStage
@@ -430,6 +445,8 @@ export function PipelineReportTypeSelectorView() {
             ? PMI_OPTIONS
           : isScorpiumStage
             ? SCORPIUM_OPTIONS
+            : isPectStage
+              ? PECT_OPTIONS
         : equipmentType === "VESSEL"
           ? VESSEL_OPTIONS
           : equipmentType === "TANK"
@@ -437,7 +454,7 @@ export function PipelineReportTypeSelectorView() {
             : PIPING_OPTIONS;
   const stepNumber = stage === "equipment" ? 1 : stage === "test" ? 2 : 3;
 
-  function pickEquipment(t: "PIPING" | "VESSEL" | "TANK" | "METRO" | "VBT" | "ECT" | "RFET" | "HARDNESS" | "UTGOV" | "RLE" | "RLA" | "BORES" | "TANKRLA" | "PMI" | "SCORPIUM") {
+  function pickEquipment(t: "PIPING" | "VESSEL" | "TANK" | "METRO" | "VBT" | "ECT" | "RFET" | "HARDNESS" | "UTGOV" | "RLE" | "RLA" | "BORES" | "TANKRLA" | "PMI" | "SCORPIUM" | "PECT") {
     // Single-module categories open their report page directly — no
     // intermediate "Select Test Type" screen (client request: direct
     // navigation from the category card). Multi-option categories
@@ -450,6 +467,7 @@ export function PipelineReportTypeSelectorView() {
     if (t === "BORES") { openNewBorescopeReport(); return; }
     if (t === "PMI") { openNewPmiReport(); return; }
     if (t === "SCORPIUM") { openNewScorpiumReport(); return; }
+    if (t === "PECT") { openNewPectReport(); return; }
     // Tank RLA reuses the Vessel RLA (RLE) implementation through the
     // pipeline stack with its own report type (TANK_RLA — separate stored
     // data, the five Vessel-specific testing sections excluded). The old
@@ -528,6 +546,10 @@ export function PipelineReportTypeSelectorView() {
     // report module — a completely separate report section).
     if (opt.type === "SCORPIUM") {
       openNewScorpiumReport();
+      return;
+    }
+    if (opt.type === "PECT") {
+      openNewPectReport();
       return;
     }
     // Tank RLA reuses the Vessel RLA (RLE) implementation with its own

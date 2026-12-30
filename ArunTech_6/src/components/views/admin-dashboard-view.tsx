@@ -30,7 +30,7 @@ import { toast } from "sonner";
 // (UT Pipeline / Vessel / Tank incl. Weld Scan + DPT + MPT, Metro, VBT,
 // ECT, RFET), with the module discriminator and the submission timestamp.
 interface SummaryItem {
-  module: "PIPELINE" | "METRO" | "VBT" | "ECT" | "RFET" | "HARDNESS" | "UTGOV" | "SCORPIUM";
+  module: "PIPELINE" | "METRO" | "VBT" | "ECT" | "RFET" | "HARDNESS" | "UTGOV" | "SCORPIUM" | "PECT";
   id: string;
   reportNumber: string;
   reportType: string;
@@ -100,6 +100,7 @@ const REPORT_TYPE_BADGE: Record<string, { label: string; color: string }> = {
   RFET:               { label: "RFET", color: "border-violet-500 text-violet-700" },
   HARDNESS:           { label: "Hardness Testing", color: "border-slate-500 text-slate-700" },
   SCORPIUM:           { label: "Scorpion Report", color: "border-teal-600 text-teal-700" },
+  PECT:               { label: "PECT Report", color: "border-indigo-600 text-indigo-700" },
   VESSEL_UT:          { label: "UT (GOV) — Vessel UT", color: "border-cyan-600 text-cyan-700" },
   PIPING_UT:          { label: "UT (GOV) — Piping UT", color: "border-cyan-600 text-cyan-700" },
 };
@@ -122,7 +123,7 @@ const ACTION_COLOR: Record<string, string> = {
 export function AdminDashboardView() {
   const {
     openPipelineReport, openMetroReport, openVbtReport,
-    openEctReport, openRfetReport, openHardnessReport, openUtGovReport, openScorpiumReport, refreshKey, setView,
+    openEctReport, openRfetReport, openHardnessReport, openUtGovReport, openScorpiumReport, openPectReport, refreshKey, setView,
   } = useAppStore();
   // Open the right editor for the row's module — the review queue covers
   // every report family, not just the pipeline one.
@@ -134,6 +135,7 @@ export function AdminDashboardView() {
     else if (r.module === "HARDNESS") openHardnessReport(r.id);
     else if (r.module === "UTGOV") openUtGovReport(r.id);
     else if (r.module === "SCORPIUM") openScorpiumReport(r.id);
+    else if (r.module === "PECT") openPectReport(r.id);
     else openPipelineReport(r.id);
   };
   const [summary, setSummary] = useState<AdminSummary | null>(null);

@@ -427,12 +427,18 @@ export function PmiReportFormView() {
 
   /** The explicit REPLACE action — the only way imported rows enter the
       tables, so a new upload can never silently duplicate the previous
-      import. Job Number, Heat Number, Description and every alloy value in
-      the file are imported; Serial Number never is (it is generated from
-      the row order). When the file carried a Location column, each row is
-      routed into the location table whose Location box matches the row's
-      value (a matching table is created when none exists); rows without a
-      location go to the chosen target table. */
+      import. EVERY column the file carries is imported: Job Number,
+      Heat/Serial Number, Description, every alloy value AND any additional
+      text/number columns (each becomes an extra table column under its own
+      header). Serial-number row counters are not imported (they are
+      generated from the row order). When the file carried a Location
+      column — or its tabs are named per table (Work Shop / Stores /
+      Bearing …) — each row is routed into the location table whose
+      Location box matches (a matching table is created when none exists);
+      rows without any location go to the chosen target table.
+      Report-information fields parsed from the header area ("Customer:",
+      "Date:", "Instrument:", "Serial Number:" …) fill only the still-empty
+      form fields — typed values are never overwritten. */
   function confirmExcelReplace() {
     if (!excelSummary) return;
     const makeRow = (r: PmiExcelSummary["rows"][number]): PmiRow => ({
@@ -443,8 +449,23 @@ export function PmiReportFormView() {
       values: { ...r.values },
       alloy: r.alloy,
     });
+    /** Header-area dates may come as dd/mm/yyyy or dd-mm-yyyy — the date
+        inputs need ISO yyyy-mm-dd; anything unparseable is ignored. */
+    const toIsoDate = (v: string): string => {
+      const s = v.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const m = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/.exec(s);
+      if (m) {
+        const dd = m[1].padStart(2, "0");
+        const mm = m[2].padStart(2, "0");
+        return `${m[3]}-${mm}-${dd}`;
+      }
+      return "";
+    };
+    const extraCols = excelSummary.extraColumns ?? [];
     setForm((f) => {
       let groups = [...f.groups];
+      const affectedKeys = new Set<string>([excelTargetGroup]);
       // ── Rows WITH a location → the matching location table (create when
       //    none exists). Matching is case-insensitive on the trimmed value.
       const byLocation = new Map<string, PmiRow[]>();
@@ -464,12 +485,14 @@ export function PmiReportFormView() {
         );
         if (idx >= 0) {
           groups[idx] = { ...groups[idx], rows };
+          affectedKeys.add(groups[idx].key);
         } else {
           const fresh = newPmiGroup();
           // keep the user's original casing from the first matching row
           fresh.location =
             excelSummary.rows.find((r) => r.location.trim().toLowerCase() === k)?.location.trim() ?? k;
           fresh.rows = rows;
+          affectedKeys.add(fresh.key);
           groups.push(fresh);
         }
       }
@@ -477,15 +500,67 @@ export function PmiReportFormView() {
       if (plain.length > 0) {
         groups = groups.map((g) => (g.key === excelTargetGroup ? { ...g, rows: plain } : g));
       }
-      return { ...f, groups };
+      // ── Extra file columns → appended to every affected table's columns
+      //    (after the standard elements) so the imported text shows in the
+      //    editable table and prints in the PDF. ──
+      if (extraCols.length > 0) {
+        groups = groups.map((g) => {
+          if (!affectedKeys.has(g.key)) return g;
+          const add = extraCols.filter((e) => !g.activeElements.includes(e));
+          return add.length > 0 ? { ...g, activeElements: [...g.activeElements, ...add] } : g;
+        });
+      }
+      // ── Report-information fields from the header area — fill only the
+      //    still-empty fields of the form state. ──
+      const hf = excelSummary.headerFields ?? {};
+      const patch: Record<string, string> = {};
+      const fill = (key: string, value: string | undefined, transform?: (v: string) => string) => {
+        if (typeof value !== "string") return;
+        const v = (transform ? transform(value) : value).trim();
+        if (v === "") return;
+        if (String(f[key as keyof typeof f] ?? "").trim() === "") patch[key] = v;
+      };
+      fill("customerName", hf.customerName);
+      fill("customerAddress", hf.customerAddress);
+      fill("date", hf.date, toIsoDate);
+      fill("jobNumber", hf.jobNumber);
+      fill("instrumentModel", hf.instrumentModel);
+      fill("serialNumber", hf.serialNumber);
+      fill("calibrationDueDate", hf.calibrationDueDate, toIsoDate);
+      fill("approverName", hf.approverName);
+      fill("approverDesignation", hf.approverDesignation);
+      return { ...f, groups, ...patch };
     });
+    // Record-level fields the form keeps in step with the header — same
+    // "fill only when empty" rule (the record wins on save for reportNumber).
+    const hf = excelSummary.headerFields ?? {};
+    if (hf.reportNumber && reportNumber.trim() === "") {
+      setReportNumber(hf.reportNumber.trim());
+    }
+    if (hf.location && location.trim() === "") {
+      setLocation(hf.location.trim());
+    }
+    const isoDate = toIsoDateLocal(hf.date);
+    if (isoDate !== "" && inspectionDate.trim() === "") {
+      setInspectionDate(isoDate);
+    }
     setExcelSummary(null);
     const routed = excelSummary.locationMapped
       ? ` — rows were routed to their location tables${excelSummary.rows.some((r) => r.location.trim() === "") ? " (rows without a location went to the chosen table)" : ""}`
       : "";
+    const extraNote = extraCols.length > 0 ? ` (+${extraCols.length} extra column${extraCols.length === 1 ? "" : "s"}: ${extraCols.join(", ")})` : "";
     toast.success(
-      `Imported ${excelSummary.rows.length} row${excelSummary.rows.length === 1 ? "" : "s"} from ${excelSummary.fileName}${routed}`,
+      `Imported ${excelSummary.rows.length} row${excelSummary.rows.length === 1 ? "" : "s"} from ${excelSummary.fileName}${routed}${extraNote}`,
     );
+
+    function toIsoDateLocal(v: string | undefined): string {
+      if (typeof v !== "string") return "";
+      const s = v.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const m = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/.exec(s);
+      if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+      return "";
+    }
   }
 
   function dismissExcelSummary() {
@@ -1109,12 +1184,30 @@ export function PmiReportFormView() {
               {excelSummary && (
                 <div className="mb-3 rounded-md border border-emerald-300 bg-emerald-50/60 px-4 py-3 text-sm">
                   <div className="font-semibold text-emerald-900">
-                    Excel parsed — {excelSummary.rows.length} row{excelSummary.rows.length === 1 ? "" : "s"} found in
-                    &ldquo;{excelSummary.sheetName}&rdquo; (header row {excelSummary.headerRow}).
+                    Excel parsed — {excelSummary.rows.length} row{excelSummary.rows.length === 1 ? "" : "s"}
+                    {excelSummary.sheets.length > 1
+                      ? ` across ${excelSummary.sheets.length} sheets (${excelSummary.sheets.map((s) => `${s.name}: ${s.rowCount}`).join(", ")})`
+                      : ` in “${excelSummary.sheetName}” (header row ${excelSummary.headerRow})`}
+                    .
                   </div>
                   <div className="mt-1 text-emerald-900/90">
                     Mapped columns: {excelSummary.mappedColumns.length > 0 ? excelSummary.mappedColumns.join(", ") : "—"}
                   </div>
+                  {Object.keys(excelSummary.headerFields ?? {}).length > 0 && (
+                    <div className="mt-1 text-emerald-900/90">
+                      Header details found:{" "}
+                      {Object.entries(excelSummary.headerFields)
+                        .map(([k, v]) => `${k}: ${v}`)
+                        .join(" · ")}{" "}
+                      — empty report fields will be filled on import.
+                    </div>
+                  )}
+                  {excelSummary.extraColumns.length > 0 && (
+                    <div className="mt-1 text-emerald-900/90">
+                      Extra columns imported as their own table columns:{" "}
+                      {excelSummary.extraColumns.join(", ")}
+                    </div>
+                  )}
                   {excelSummary.missingColumns.length > 0 && (
                     <div className="mt-1 text-amber-800">
                       Not found in the file (these stay empty — nothing is fabricated):

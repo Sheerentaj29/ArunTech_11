@@ -74,6 +74,10 @@ export type ViewKey =
   // the RLA-calculation-workbook report module.
   | "scorpium-report-form"
   | "scorpium-report-detail"
+  // PECT reports (Pulsed Eddy Current Testing) — independent storage, own
+  // form + preview surfaces; placed after Scorpion.
+  | "pect-report-form"
+  | "pect-report-detail"
   // NOTE: the "pipe-standards" admin view was removed from the Admin Site.
   // The PipeStandard table, reference data and /api/pipe-standards endpoints
   // remain — the piping report workflow depends on them for nominal wall
@@ -239,6 +243,9 @@ interface AppState {
   // Scorpium reports
   selectedScorpiumReportId: string | null;
   editingScorpiumReportId: string | null;
+  // PECT reports
+  selectedPectReportId: string | null;
+  editingPectReportId: string | null;
   // Tank RLA — the RETIRED standalone module's preview surface, kept ONLY
   // so historically saved reports stay viewable in Report History. New
   // Tank RLA reports use the shared pipeline form with report type
@@ -252,9 +259,9 @@ interface AppState {
    * once on mount (navigating straight to that category) and clears it,
    * so a plain "New Inspection Report" click still starts at Step 1.
    */
-  pendingSelectorEquipment: "PIPING" | "VESSEL" | "TANK" | "METRO" | "VBT" | "ECT" | "RFET" | "HARDNESS" | "UTGOV" | "RLE" | "BORES" | "TANKRLA" | "PMI" | "SCORPIUM" | null;
+  pendingSelectorEquipment: "PIPING" | "VESSEL" | "TANK" | "METRO" | "VBT" | "ECT" | "RFET" | "HARDNESS" | "UTGOV" | "RLE" | "BORES" | "TANKRLA" | "PMI" | "SCORPIUM" | "PECT" | null;
   /** Open the report type selector pre-selected to the given category. */
-  openNewInspectionCategory: (category: "PIPING" | "VESSEL" | "TANK" | "METRO" | "VBT" | "ECT" | "RFET" | "HARDNESS" | "UTGOV" | "RLE" | "BORES" | "TANKRLA" | "PMI" | "SCORPIUM") => void;
+  openNewInspectionCategory: (category: "PIPING" | "VESSEL" | "TANK" | "METRO" | "VBT" | "ECT" | "RFET" | "HARDNESS" | "UTGOV" | "RLE" | "BORES" | "TANKRLA" | "PMI" | "SCORPIUM" | "PECT") => void;
   /** Clear the pending selector category (after the selector consumed it). */
   clearPendingSelectorEquipment: () => void;
   setView: (v: ViewKey) => void;
@@ -336,6 +343,14 @@ interface AppState {
   openEditScorpiumReport: (id: string) => void;
   /** Point the Scorpium editor at a report id (after the first save). */
   setEditingScorpiumReportId: (id: string | null) => void;
+  /** Open the PECT form for a brand-new report. */
+  openNewPectReport: () => void;
+  /** Open the PECT preview / review surface for a saved report. */
+  openPectReport: (id: string) => void;
+  /** Open the PECT editor for an existing report. */
+  openEditPectReport: (id: string) => void;
+  /** Point the PECT editor at a report id (after the first save). */
+  setEditingPectReportId: (id: string | null) => void;
   openNewBorescopeReport: () => void;
   /** Open the Borescope preview / review surface for a saved report. */
   openBorescopeReport: (id: string) => void;
@@ -378,6 +393,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   editingPmiReportId: null,
   selectedScorpiumReportId: null,
   editingScorpiumReportId: null,
+  selectedPectReportId: null,
+  editingPectReportId: null,
   selectedTankRlaReportId: null,
   refreshKey: 0,
   pendingSelectorEquipment: null,
@@ -511,6 +528,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   openEditScorpiumReport: (id) =>
     set({ view: "scorpium-report-form", selectedScorpiumReportId: id, editingScorpiumReportId: id }),
   setEditingScorpiumReportId: (id) => set({ editingScorpiumReportId: id }),
+  // PECT — the same open/new/edit triple as every other module.
+  openNewPectReport: () =>
+    set({ view: "pect-report-form", selectedPectReportId: null, editingPectReportId: null }),
+  openPectReport: (id) =>
+    set({ view: "pect-report-detail", selectedPectReportId: id, editingPectReportId: null }),
+  openEditPectReport: (id) =>
+    set({ view: "pect-report-form", selectedPectReportId: id, editingPectReportId: id }),
+  setEditingPectReportId: (id) => set({ editingPectReportId: id }),
   openNewBorescopeReport: () =>
     set({ view: "borescope-report-form", selectedBorescopeReportId: null, editingBorescopeReportId: null }),
   openBorescopeReport: (id) =>

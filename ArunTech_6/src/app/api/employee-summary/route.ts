@@ -98,6 +98,7 @@ export async function GET(req: NextRequest) {
     { module: "BORES", delegate: "borescopeInspection" },
     { module: "PMI", delegate: "pmiInspection" },
     { module: "SCORPIUM", delegate: "scorpiumInspection" },
+    { module: "PECT", delegate: "pectInspection" },
     { module: "RLA", delegate: "rlaAssessment" },
     { module: "TANKRLA", delegate: "tankRlaAssessment" },
   ] as const;

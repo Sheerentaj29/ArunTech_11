@@ -263,7 +263,10 @@ export function defaultPmiFormState(): PmiFormState {
 
 const MAX_ROWS = 500;
 const MAX_TEXT = 200;
-const MAX_VALUE = 40;
+// Imported Excel values carry real component text (long descriptions,
+// alloy identifications, remarks); the caps only guard against runaway
+// blobs, so they are generous.
+const MAX_VALUE = 120;
 
 function str(v: unknown, cap = MAX_TEXT): string {
   return String(v ?? "").slice(0, cap);
@@ -271,13 +274,17 @@ function str(v: unknown, cap = MAX_TEXT): string {
 
 const ALL_ELEMENT_STRINGS: readonly string[] = ALL_PMI_ELEMENTS;
 
-/** Ordered active elements of ONE group — always a subset of that group's
-    reference elements in the reference order. */
+/** Ordered active elements of ONE group — the group's reference elements in
+    the reference order, followed by any imported EXTRA columns (file labels
+    beyond the standard element set, e.g. "Remarks", "Thickness mm") in the
+    order the file carried them. */
 function orderGroupElements(key: PmiGroupKey, active: unknown): string[] {
-  const set = new Set(
-    Array.isArray(active) ? active.filter((e): e is string => typeof e === "string") : [],
-  );
-  return pmiGroupElements(key).filter((e) => set.has(e));
+  const list = Array.isArray(active) ? active.filter((e): e is string => typeof e === "string") : [];
+  const set = new Set(list);
+  const out = pmiGroupElements(key).filter((e) => set.has(e));
+  const reference = new Set(pmiGroupElements(key));
+  for (const e of list) if (!reference.has(e) && !out.includes(e)) out.push(e);
+  return out;
 }
 
 /** Normalize one row of ANY historical shape into the typed row:
@@ -297,6 +304,14 @@ function normRow(r: unknown): PmiRow {
       const v = rawValues[el];
       if (typeof v === "string" || typeof v === "number") values[el] = str(v, MAX_VALUE);
     }
+    // Imported EXTRA columns (labels beyond the standard element set —
+    // "Remarks", "Thickness mm", a second serial column …) are preserved
+    // verbatim so a saved + reopened import keeps every file column.
+    for (const [k, v] of Object.entries(rawValues)) {
+      if (values[k] === undefined && (typeof v === "string" || typeof v === "number")) {
+        values[k] = str(v, MAX_VALUE);
+      }
+    }
   } else {
     // Oldest flat row: cr / ni / mo / mn / fe / v / cu / co (+ sn / sb / pb
     // for bearing sheets, + al → alloy).
@@ -309,22 +324,22 @@ function normRow(r: unknown): PmiRow {
   }
   const jobNoRaw =
     typeof ro.jobNo === "string" || typeof ro.jobNo === "number"
-      ? str(ro.jobNo, 120)
+      ? str(ro.jobNo, 200)
       : typeof ro.jobNumber === "string" || typeof ro.jobNumber === "number"
-        ? str(ro.jobNumber, 120)
+        ? str(ro.jobNumber, 200)
         : "";
   // Rebuild #4 keeps Heat Number and Description as their own columns.
   // A legacy `description` field (rebuild #2) folded into jobNo before —
   // a blob that carries BOTH a combined jobNo and a separate description
   // keeps the description in its own column from now on.
-  const heatNo = typeof ro.heatNo === "string" || typeof ro.heatNo === "number" ? str(ro.heatNo, 120) : "";
+  const heatNo = typeof ro.heatNo === "string" || typeof ro.heatNo === "number" ? str(ro.heatNo, 200) : "";
   const descRaw = typeof ro.description === "string" ? ro.description.trim() : "";
   const alloyLegacy = typeof ro.alloy === "string" ? ro.alloy : typeof ro.al === "string" ? ro.al : "";
   return {
     id: str(ro.id, 60) || newPmiRowId(),
     jobNo: jobNoRaw,
     heatNo,
-    description: str(descRaw, 200),
+    description: str(descRaw, 1500),
     values,
     alloy: str(alloyLegacy, MAX_VALUE),
   };

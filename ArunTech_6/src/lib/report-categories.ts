@@ -26,11 +26,12 @@ import {
   Search,
   Atom,
   Container,
+  Radar,
 } from "lucide-react";
 
 export type ReportCategoryKey =
   | "PIPING" | "VESSEL" | "TANK" | "METRO" | "VBT" | "ECT" | "RFET"
-  | "HARDNESS" | "UTGOV" | "RLE" | "BORES" | "TANKRLA" | "PMI" | "SCORPIUM";
+  | "HARDNESS" | "UTGOV" | "RLE" | "BORES" | "TANKRLA" | "PMI" | "SCORPIUM" | "PECT";
 
 export interface ReportCategory {
   key: ReportCategoryKey;
@@ -66,6 +67,9 @@ export const REPORT_CATEGORIES: readonly ReportCategory[] = [
   cat("BORES", "Borescope", "Borescope Inspection Report", Search),
   cat("PMI", "PMI Report", "Positive Material Identification", Atom),
   cat("SCORPIUM", "Scorpion", "Scorpion Report — RLA calculation workbook", Container),
+  // PECT — placed IMMEDIATELY AFTER Scorpion (client requirement); a fully
+  // separate Pulsed Eddy Current Testing report module.
+  cat("PECT", "PECT", "Pulsed Eddy Current Testing — PECT Report", Radar),
 ];
 
 /** Category lookup by key (null for unknown keys). */

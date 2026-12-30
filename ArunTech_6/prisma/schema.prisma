@@ -80,6 +80,9 @@ model User {
   scorpiumInspections     ScorpiumInspection[]  @relation("ScorpiumReportInspector")
   scorpiumApprovedReports ScorpiumInspection[]  @relation("ScorpiumReportApprover")
   scorpiumReturnedReports ScorpiumInspection[]  @relation("ScorpiumReportReturnedBy")
+  pectInspections         PectInspection[]      @relation("PectReportInspector")
+  pectApprovedReports     PectInspection[]      @relation("PectReportApprover")
+  pectReturnedReports     PectInspection[]      @relation("PectReportReturnedBy")
   tankRlaAssessments      TankRlaAssessment[]   @relation("TankRlaReportInspector")
   tankRlaApprovedReports  TankRlaAssessment[]   @relation("TankRlaReportApprover")
   tankRlaReturnedReports  TankRlaAssessment[]   @relation("TankRlaReportReturnedBy")
@@ -126,6 +129,7 @@ model Client {
   borescopeInspections BorescopeInspection[]
   pmiReports           PmiInspection[]
   scorpiumReports      ScorpiumInspection[]
+  pectReports          PectInspection[]
   tankRlaAssessments   TankRlaAssessment[]
 }
 
@@ -155,6 +159,7 @@ model Plant {
   borescopeInspections BorescopeInspection[]
   pmiReports           PmiInspection[]
   scorpiumReports      ScorpiumInspection[]
+  pectReports          PectInspection[]
 }
 
 // =====================================================
@@ -2238,5 +2243,80 @@ model ScorpiumPhoto {
   scorpiumInspection ScorpiumInspection @relation(fields: [scorpiumInspectionId], references: [id], onDelete: Cascade)
 
   @@index([scorpiumInspectionId])
+  @@index([category])
+}
+
+// =====================================================
+// PECT REPORT — Pulsed Eddy Current Testing (independent module)
+// =====================================================
+// A separate inspection-report family placed after Scorpion. Same
+// persistence model as the Scorpium/PMI families: one row per report, the
+// whole editor state in `formState` (JSON), the standard approval workflow
+// columns, PDF frozen at approval. Images are PectPhoto rows on disk
+// (storage/photos/). Purely additive: no existing model or row is touched.
+model PectInspection {
+  id             String   @id @default(cuid())
+  reportNumber   String
+  reportType     String   @default("PECT")
+  clientId       String
+  plantId        String?
+  location       String?
+  inspectionDate DateTime @default(now())
+
+  status          String   @default("Draft")
+  submittedAt     DateTime?
+  revisionNumber  Int      @default(1)
+
+  inspectorId     String
+  inspectorName   String
+
+  formState       String?
+
+  pdfPath         String?
+
+  approvedById    String?
+  approvedAt      DateTime?
+  approvedByName  String?
+  approvalNotes   String?
+
+  returnedById    String?
+  returnedAt      DateTime?
+  reviewComments  String?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  client     Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  plant      Plant? @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  inspector  User   @relation("PectReportInspector", fields: [inspectorId], references: [id], onDelete: Cascade)
+  approvedBy User?  @relation("PectReportApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  returnedBy User?  @relation("PectReportReturnedBy", fields: [returnedById], references: [id], onDelete: SetNull)
+
+  photos PectPhoto[]
+
+  @@unique([clientId, reportNumber])
+  @@index([status])
+}
+
+// Photographs / calibration certificates / signature scans for PECT
+// reports — the same persistent on-disk storage model as ScorpiumPhoto.
+model PectPhoto {
+  id                 String   @id @default(cuid())
+  pectInspectionId   String
+  fileName           String
+  filePath           String   // absolute path on disk (storage/photos/...)
+  fileSize           Int
+  mimeType           String
+  caption            String?
+  sortOrder          Int      @default(0)
+  // "PHOTO" | "CERTIFICATE" | "SIGN_PREPARED" | "SIGN_REVIEWED" | "SIGN_APPROVED"
+  category           String   @default("PHOTO")
+  uploadedById       String?
+  uploadedByName     String?
+  createdAt          DateTime @default(now())
+
+  pectInspection PectInspection @relation(fields: [pectInspectionId], references: [id], onDelete: Cascade)
+
+  @@index([pectInspectionId])
   @@index([category])
 }

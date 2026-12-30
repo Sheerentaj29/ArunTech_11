@@ -98,6 +98,7 @@ export function AppSidebar() {
     BORES: ["borescope-report-form", "borescope-report-detail"],
     TANKRLA: ["tank-rla-report-form", "tank-rla-report-detail"],
     SCORPIUM: ["scorpium-report-form", "scorpium-report-detail"],
+    PECT: ["pect-report-form", "pect-report-detail"],
   };
   const categoryActive = (key: ReportCategoryKey): boolean =>
     (view === "pipeline-report-type-selector" && pendingSelectorEquipment === key) ||

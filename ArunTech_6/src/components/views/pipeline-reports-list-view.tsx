@@ -232,6 +232,7 @@ const REPORT_TYPE_LABEL: Record<string, { label: string; color: string }> = {
   TANK_RLA:           { label: "Tank RLA", color: "border-fuchsia-600 text-fuchsia-700" },
   PMI:                { label: "PMI Report", color: "border-violet-500 text-violet-700" },
   SCORPIUM:           { label: "Scorpion Report", color: "border-teal-600 text-teal-700" },
+  PECT:               { label: "PECT Report", color: "border-indigo-600 text-indigo-700" },
 };
 
 // RLA reports (Remaining Life Assessment) — independent storage, the same
@@ -252,6 +253,20 @@ interface RlaReportListItem {
 
 // Borescope Inspection reports (eleventh main category) — independent
 // storage, the same history surface as every other module.
+interface PectReportListItem {
+  id: string;
+  reportNumber: string;
+  reportType: "PECT";
+  status: string;
+  revisionNumber: number;
+  inspectionDate: string;
+  inspectorName: string;
+  location?: string | null;
+  client: { id: string; name: string };
+  plant?: { id: string; name: string; location: string | null } | null;
+  updatedAt: string;
+}
+
 interface ScorpiumReportListItem {
   id: string;
   reportNumber: string;
@@ -301,7 +316,7 @@ interface BorescopeReportListItem {
 }
 
 export function PipelineReportsListView() {
-  const { user, openPipelineReport, openNewPipelineReport, openMetroReport, openVbtReport, openEctReport, openRfetReport, openHardnessReport, openUtGovReport, openRlaReport, openBorescopeReport, openTankRlaReport, refreshKey, openPmiReport, openScorpiumReport } = useAppStore();
+  const { user, openPipelineReport, openNewPipelineReport, openMetroReport, openVbtReport, openEctReport, openRfetReport, openHardnessReport, openUtGovReport, openRlaReport, openBorescopeReport, openTankRlaReport, refreshKey, openPmiReport, openScorpiumReport, openPectReport } = useAppStore();
   // Any authenticated user (admin or employee) can create reports — they
   // become the inspector of record.
   const canCreate = !!user;
@@ -317,6 +332,7 @@ export function PipelineReportsListView() {
   const [borescopeItems, setBorescopeItems] = useState<BorescopeReportListItem[]>([]);
   const [pmiItems, setPmiItems] = useState<PmiReportListItem[]>([]);
   const [scorpiumItems, setScorpiumItems] = useState<ScorpiumReportListItem[]>([]);
+  const [pectItems, setPectItems] = useState<PectReportListItem[]>([]);
   const [tankRlaItems, setTankRlaItems] = useState<TankRlaReportListItem[]>([]);
   const [clients, setClients] = useState<ClientItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -420,6 +436,12 @@ export function PipelineReportsListView() {
       .then((r) => {
         if (!mounted) return;
         setScorpiumItems(r.items);
+      })
+      .catch(() => {});
+    void apiFetch<{ items: PectReportListItem[] }>(`/api/pect?${commonFilters.toString()}`)
+      .then((r) => {
+        if (!mounted) return;
+        setPectItems(r.items);
       })
       .catch(() => {});
     void apiFetch<{ items: TankRlaReportListItem[] }>(`/api/tank-rla?${commonFilters.toString()}`)
@@ -772,6 +794,49 @@ const utGovItemsRow = (r: UtGovReportListItem) => {
 
 // Borescope Inspection reports (eleventh main category) — same row shape as
 // the other independent modules.
+// PECT reports — same row shape as the other independent modules.
+const pectItemsRow = (r: PectReportListItem) => {
+  const typeInfo = REPORT_TYPE_LABEL[r.reportType] ?? REPORT_TYPE_LABEL.PECT;
+  return (
+    <TableRow
+      key={r.id}
+      className="cursor-pointer hover:bg-muted/50"
+      onClick={() => openPectReport(r.id)}
+    >
+      <TableCell className="font-mono text-xs">{r.reportNumber}</TableCell>
+      <TableCell>
+        <Badge variant="outline" className={`text-[10px] ${typeInfo.color}`}>
+          {typeInfo.label}
+        </Badge>
+      </TableCell>
+      <TableCell className="text-xs">{r.client.name}</TableCell>
+      <TableCell className="text-xs">
+        <div>{r.location || "—"}</div>
+      </TableCell>
+      <TableCell className="text-xs max-w-[260px]"><span className="text-muted-foreground">PECT module</span></TableCell>
+      <TableCell className="text-xs">—</TableCell>
+      <TableCell className="text-xs">
+        <div className="flex items-center gap-1">
+          <Calendar className="h-3 w-3 text-muted-foreground" />
+          {formatDateIndian(r.inspectionDate)}
+        </div>
+      </TableCell>
+      <TableCell className="text-xs">
+        <div className="flex items-center gap-1">
+          <UserIcon className="h-3 w-3 text-muted-foreground" />
+          {r.inspectorName}
+        </div>
+      </TableCell>
+      <TableCell className="text-center tabular-nums">—</TableCell>
+      <TableCell>
+        <Badge variant="outline" className={STATUS_COLOR[r.status] ?? ""}>
+          {r.status}
+        </Badge>
+      </TableCell>
+    </TableRow>
+  );
+};
+
 // Scorpium reports — same row shape as the other independent modules.
 const scorpiumItemsRow = (r: ScorpiumReportListItem) => {
                     const typeInfo = REPORT_TYPE_LABEL[r.reportType] ?? REPORT_TYPE_LABEL.SCORPIUM;
@@ -1110,6 +1175,7 @@ const tankRlaItemsRow = (r: TankRlaReportListItem) => {
   for (const r of borescopeItems) mergedRows.push({ key: r.id, inspTs: inspTsOf(r), updTs: updTsOf(r), el: borescopeItemsRow(r) });
   for (const r of pmiItems) mergedRows.push({ key: r.id, inspTs: inspTsOf(r), updTs: updTsOf(r), el: pmiItemsRow(r) });
   for (const r of scorpiumItems) mergedRows.push({ key: r.id, inspTs: inspTsOf(r), updTs: updTsOf(r), el: scorpiumItemsRow(r) });
+  for (const r of pectItems) mergedRows.push({ key: r.id, inspTs: inspTsOf(r), updTs: updTsOf(r), el: pectItemsRow(r) });
   // Hose Scope consolidated into Borescope — its rows are no longer listed here.
   for (const r of tankRlaItems) mergedRows.push({ key: r.id, inspTs: inspTsOf(r), updTs: updTsOf(r), el: tankRlaItemsRow(r) });
   for (const r of rlaItems) mergedRows.push({ key: r.id, inspTs: inspTsOf(r), updTs: updTsOf(r), el: rlaItemsRow(r) });

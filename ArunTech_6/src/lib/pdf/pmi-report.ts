@@ -447,7 +447,13 @@ export async function generatePmiReportPdf(stream: Writable, reportId: string): 
   doc.fillColor("#000");
 
   // ── Sign-off — the COMMON block every report ends with (Inspected By |
-  //     Approved By), on the last page when it fits, else on a fresh page. ──
+  //     Approved By). PLACEMENT: ALWAYS at the BOTTOM of the report's FINAL
+  //     page — never mid-page immediately after a table. When the remaining
+  //     space on the current page can hold the block it is anchored to the
+  //     page bottom (the gap between the last table and the sign-off stays
+  //     free); when the table runs too close to the ceiling the sign-off
+  //     moves to the bottom of a fresh final page. Layout, borders, fields
+  //     and text are unchanged. ──
   const signRoles: SignOffRole[] = [
     {
       label: "Inspected By",
@@ -465,15 +471,15 @@ export async function generatePmiReportPdf(stream: Writable, reportId: string): 
     },
   ];
   const signH = commonSignOffHeight(signRoles);
-  if (y + 24 + signH > PAGE_MAX_Y) {
+  if (PAGE_MAX_Y - y < signH) {
     doc.addPage({ size: [PAGE_W, PAGE_H], margins: { top: 0, bottom: 0, left: 0, right: 0 } });
     drawFooter();
-    y = drawPageHeader(MARGIN);
+    drawPageHeader(MARGIN);
   }
   drawCommonSignOff(doc, {
     marginX: MARGIN,
     pageW: PAGE_W,
-    y: y + 24,
+    y: PAGE_MAX_Y - signH,
     roles: signRoles,
     fontRegular: FONT_REGULAR,
     fontBold: FONT_BOLD,

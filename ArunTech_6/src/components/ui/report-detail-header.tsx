@@ -58,6 +58,7 @@ export const REPORT_TYPE_NAME: Record<string, string> = {
   BORES: "Borescope Inspection",
   PMI: "PMI Report",
   SCORPIUM: "Scorpion Report",
+  PECT: "PECT Report",
 };
 
 // Canonical status badge colours (existing app palette).
